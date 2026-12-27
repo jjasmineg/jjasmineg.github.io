@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Jasmine Gu | Portfolio</title>
-<meta name="claude:search" content="Personal portfolio site of Jasmine Gu, a UC Berkeley student and software engineer. A fixed sidebar holds the name, a photo, contact details, a short bio and GitHub link; the main column lists an about me section, experience, publications, projects, education and skills with screenshots, tags and repository links. Two-column developer portfolio with a pink floral theme, realistic flower vines at the sides and a flower bed at the bottom, GitHub Pages style.">
+<meta name="claude:search" content="Personal portfolio site of Jasmine Gu, a UC Berkeley student and software engineer. A fixed sidebar holds the name, a photo, contact details, a short bio and GitHub link; the main column lists an about me section, experience, publications, projects, education and skills with screenshots, tags and repository links. Two-column developer portfolio with a pink floral theme, realistic flower vines at the sides and an animated strip of falling pixel flower blocks at the bottom, GitHub Pages style.">
 <meta name="description" content="Jasmine Gu, software engineer and UC Berkeley student. Selected projects in web development, data and creative coding.">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -14,7 +14,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Noto Sans","Helvetica Neue",Helvetica,Arial,sans-serif;overflow-x:clip}
 a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}a:focus-visible{outline:3px solid var(--link);outline-offset:3px;border-radius:3px}
 h1,h2,h3{line-height:1.15;text-wrap:balance;margin:0}p{margin:14px 0;max-width:66ch}
-.bed{height:300px;background:url(img/bed.webp) repeat-x 50% 100%/1400px 300px}
+.bed{max-width:1072px;margin:0 auto;padding-top:8px}.bed canvas{display:block;margin:auto}
 @media(min-width:1340px){body::before,body::after{content:"";position:fixed;z-index:-1;top:0;bottom:0;width:160px;background:url(img/vine.webp) repeat-y 0 0/160px 1000px}body::before{left:-8px}body::after{right:-8px;transform:scaleX(-1)}}
 .wrap{max-width:1120px;margin:auto;padding:56px 24px 24px;display:grid;grid-template-columns:290px minmax(0,1fr);gap:72px;align-items:start}
 aside{position:sticky;top:48px}aside h1{font-size:32px;font-weight:700;color:var(--link);margin-bottom:18px}
@@ -26,7 +26,7 @@ article{margin-top:36px;scroll-margin-top:32px}article+article{margin-top:56px}a
 figure{margin:0}img{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line)}figcaption{font-size:13px;color:var(--mute);margin-top:8px}
 .figs{margin:20px 0}.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .tags{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:0}.tags li,.row .tags li{background:var(--tag);color:var(--tagink);font-size:13px;padding:2px 10px;border-radius:6px}
-@media(max-width:820px){.bed{height:200px;background-size:933px 200px}.wrap{grid-template-columns:minmax(0,1fr);gap:44px;padding:28px 18px 16px;overflow-x:clip}aside{position:static}.pic{max-width:290px}nav a{padding:10px 0}}
+@media(max-width:820px){.bed{margin:0 18px}.wrap{grid-template-columns:minmax(0,1fr);gap:44px;padding:28px 18px 16px;overflow-x:clip}aside{position:static}.pic{max-width:290px}nav a{padding:10px 0}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -106,6 +106,49 @@ figure{margin:0}img{display:block;width:100%;height:auto;border-radius:10px;bord
 <div class="row"><h3>Programming</h3><ul class="tags"><li>Python</li><li>Java</li><li>SQL</li><li>C++</li></ul></div><div class="row"><h3>Machine learning</h3><ul class="tags"><li>PyTorch</li><li>TensorFlow</li><li>CNNs</li><li>Computer vision</li><li>RAG</li></ul></div><div class="row"><h3>Frameworks and tools</h3><ul class="tags"><li>LangChain</li><li>ChromaDB</li><li>Git</li><li>GitHub</li><li>Jupyter</li><li>AWS</li><li>VS Code</li></ul></div></section>
 </main>
 </div>
-<div class="bed"></div>
+<div class="bed"><canvas id="garden" role="img" aria-label="Pixel flowers falling and stacking like puzzle blocks"></canvas></div>
+<script>
+{ // Pixel garden: flower pieces fall, stack and clear, only while on screen
+const cv=document.getElementById('garden'),g=cv.getContext('2d'),S=24,ROWS=7,PX=3;
+const ART=['.PP.PP.','PPP.PPP','PPPQPPP','..QYQ..','PPPQPPP','PPP.PPP','.PP.PP.'];
+const COL=[['#ee7fa3','#d65a84'],['#b79be6','#9678cf'],['#f7a98b','#e4835f'],['#f6cd6b','#e0ab3c'],['#c23a66','#9b2349'],['#f5b5cb','#e58fae'],['#8fbf8a','#6ea06a']];
+const SH=[[[0,0],[1,0],[2,0],[3,0]],[[0,0],[1,0],[0,1],[1,1]],[[0,0],[1,0],[2,0],[1,1]],[[0,0],[1,0],[2,0],[0,1]],[[0,0],[1,0],[2,0],[2,1]],[[0,0],[1,0],[1,1],[2,1]],[[1,0],[2,0],[0,1],[1,1]]];
+let cols=0,grid=[],cur=null,flash=0,full=[],timer=0,seen=false;
+const turn=(s,n)=>{for(;n--;){s=s.map(([x,y])=>[y,-x]);const a=Math.min(...s.map(c=>c[0])),b=Math.min(...s.map(c=>c[1]));s=s.map(([x,y])=>[x-a,y-b])}return s};
+const hit=(s,x,y)=>s.some(([a,b])=>y+b<0||(y+b<ROWS&&grid[y+b][x+a]!=null));
+const drop=(s,x)=>{let y=ROWS;while(!hit(s,x,y-1))y--;return y};
+function pick(){ // choose a low spot that leaves no gaps
+  const k=Math.random()*SH.length|0;let best=null;
+  for(let r=0;r<4;r++){const s=turn(SH[k],r),w=Math.max(...s.map(c=>c[0]));
+    for(let x=0;x+w<cols;x++){const y=drop(s,x);let v=Math.random()*3;
+      for(const[a,b]of s){v+=(y+b)*4;for(let q=y+b-1;q>=0;q--)if(q<ROWS&&grid[q][x+a]==null&&!s.some(c=>c[0]===a&&y+c[1]===q))v+=16}
+      if(!best||v<best.v)best={v,k,s,x,y}}}
+  return best}
+const lock=p=>p.s.forEach(([a,b])=>{if(p.y+b<ROWS)grid[p.y+b][p.x+a]=p.k});
+// finished rows go; if the stack passes three rows, the lowest one goes too
+const ripe=()=>{const f=grid.flatMap((r,y)=>r.every(c=>c!=null)?[y]:[]);if(!f.length&&grid[3].some(c=>c!=null))f.push(0);return f};
+function clear(){const keep=grid.filter((r,y)=>!full.includes(y));while(keep.length<ROWS)keep.push(Array(cols).fill(null));grid=keep}
+function tile(x,y,k,lit){const X=x*S,Y=(ROWS-1-y)*S,[p,q]=COL[k];
+  g.globalAlpha=lit?.5:.1;g.fillStyle=p;g.fillRect(X,Y,S-1,S-1);g.globalAlpha=lit?.45:1;
+  ART.forEach((r,j)=>[...r].forEach((c,i)=>{if(c!=='.'){g.fillStyle=c==='P'?p:c==='Q'?q:k===3?'#a8651c':'#ffd95e';g.fillRect(X+1+i*PX,Y+1+j*PX,PX,PX)}}));g.globalAlpha=1}
+function draw(){g.clearRect(0,0,cols*S,ROWS*S);
+  grid.forEach((r,y)=>r.forEach((k,x)=>k!=null&&tile(x,y,k,flash%2&&full.includes(y))));
+  if(cur)cur.now.forEach(([a,b])=>cur.h+b<ROWS&&tile(cur.x+a,cur.h+b,cur.k))}
+function step(){
+  if(flash){if(!--flash){clear();full=[]}}
+  else if(!cur){cur=pick();cur.h=ROWS;cur.now=cur.s}
+  else if(cur.h>cur.y)cur.h--;
+  else{lock(cur);cur=null;full=ripe();if(full.length)flash=6}
+  draw()}
+function size(){const n=Math.max(8,Math.floor(cv.parentElement.clientWidth/S));if(n===cols)return;
+  cols=n;grid=Array.from({length:ROWS},()=>Array(cols).fill(null));cur=null;flash=0;full=[];
+  const d=Math.min(3,devicePixelRatio||1);cv.width=cols*S*d;cv.height=ROWS*S*d;cv.style.width=cols*S+'px';cv.style.height=ROWS*S+'px';g.setTransform(d,0,0,d,0,0);
+  for(let i=0;i<cols/5;i++){lock(pick());full=ripe();clear();full=[]}draw()}
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+function run(){clearInterval(timer);if(seen&&!calm.matches)timer=setInterval(step,210)}
+const ro=new ResizeObserver(size);ro.observe(cv.parentElement);size();
+const io=new IntersectionObserver(e=>{seen=e[e.length-1].isIntersecting;run()});io.observe(cv);calm.addEventListener('change',run)}
+</script>
+
 </body>
 </html>
